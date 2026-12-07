@@ -1,0 +1,28 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run the entry program
+        run: |
+          sudo mkdir -p /output
+          sudo chown "$USER" /output
+          python3 main.py
+      - name: Check the gate (UTF-8, 1-800 characters, not only whitespace)
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          text = Path("/output/entry.txt").read_text(encoding="utf-8")
+          assert 1 <= len(text) <= 800, f"entry is {len(text)} characters"
+          assert text.strip(), "entry is only whitespace"
+          print(f"entry.txt OK: {len(text)} characters")
+          PY
